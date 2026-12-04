@@ -116,6 +116,14 @@ const BoardDetailPage = () => {
   const [replacingImageIndex, setReplacingImageIndex] = useState<number | null>(null);
   const [isUpdatingUnifilar, setIsUpdatingUnifilar] = useState(false);
 
+  // const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+
+  const demandChartRef = useRef<HTMLDivElement>(null);
+  const reactiveChartRef = useRef<HTMLDivElement>(null);
+  const thdChartRef = useRef<HTMLDivElement>(null);
+  const iticChartRef = useRef<HTMLDivElement>(null);
+  const carbonChartRef = useRef<HTMLDivElement>(null);
+
   // Manejador para reemplazar la imagen seleccionada
   const handleReplaceUnifilarImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawFile = e.target.files?.[0];
@@ -918,14 +926,50 @@ const BoardDetailPage = () => {
 
   // Termografía: verifica si existe imagen térmica, óptica o registros de termografía
   //const tieneTermografia = Boolean(
-    //board?.images?.termografia?.length ||
-    //(board as any)?.thermography ||
-    //(board as any)?.images?.termografica ||
-    //(board as any)?.images?.optica
+  //board?.images?.termografia?.length ||
+  //(board as any)?.thermography ||
+  //(board as any)?.images?.termografica ||
+  //(board as any)?.images?.optica
   //);
   //const mostrarTermografia = isSuperAdmin || tieneTermografia;
 
   // const companyName = typeof board.company === "object" ? board.company.name : "Sin empresa";
+
+  // const handleExportPdf = async () => {
+  //   if (!board) return;
+  //   try {
+  //     setIsGeneratingPdf(true);
+
+  //     const [demand, reactive, thd, itic, carbon] = await Promise.all([
+  //       captureChartToPng(demandChartRef.current),
+  //       captureChartToPng(reactiveChartRef.current),
+  //       captureChartToPng(thdChartRef.current),
+  //       captureChartToPng(iticChartRef.current),
+  //       captureChartToPng(carbonChartRef.current),
+  //     ]);
+
+  //     await generateBoardPDF(board, {
+  //       companyName,
+  //       boardLocation,
+  //       sistemaCompleto: getSistemaCompleto(board),
+  //       analisisPotencia,
+  //       energiaDiariaMedida,
+  //       iticSummary: {
+  //         eventsCount: iticEvents.length,
+  //         tensionBase: Number(board?.tensionNominal) || 220,
+  //       },
+  //       chartImages: {
+  //         demand,
+  //         reactive,
+  //         thd,
+  //         itic,
+  //         carbon,
+  //       },
+  //     });
+  //   } finally {
+  //     setIsGeneratingPdf(false);
+  //   }
+  // };
 
   // TODO:  Harcodeado para DEMO
   const isDemoAccount = true; // REEMPLAZAR POR TU LÓGICA REAL DE DETECCIÓN DE CUENTA DEMO
@@ -1025,44 +1069,52 @@ const BoardDetailPage = () => {
           <>
             {mostrarMediciones && (
               <>
-                <DemandSection
-                  rawChartData={rawChartData}
-                  seriesKeys={seriesKeys}
-                  visibleDemandSeries={visibleDemandSeries}
-                  onToggleDemandDay={toggleDemandDay}
-                  importing={importing}
-                  onFileChange={handleFileChange}
-                  horaPicoMaximo={horaPicoMaximo}
-                  analisisPotencia={analisisPotencia}
-                />
+                <div ref={demandChartRef}>
+                  <DemandSection
+                    rawChartData={rawChartData}
+                    seriesKeys={seriesKeys}
+                    visibleDemandSeries={visibleDemandSeries}
+                    onToggleDemandDay={toggleDemandDay}
+                    importing={importing}
+                    onFileChange={handleFileChange}
+                    horaPicoMaximo={horaPicoMaximo}
+                    analisisPotencia={analisisPotencia}
+                  />
+                </div>
 
-                <ReactivePowerSection
-                  rawChartData={rawChartData}
-                  seriesKeys={seriesKeys}
-                  selectedReactiveDay={selectedReactiveDay}
-                  onSelectReactiveDay={setSelectedReactiveDay}
-                  visibleReactiveSeries={visibleReactiveSeries}
-                  onToggleReactiveDay={toggleReactiveDay}
-                />
+                <div ref={reactiveChartRef}>
+                  <ReactivePowerSection
+                    rawChartData={rawChartData}
+                    seriesKeys={seriesKeys}
+                    selectedReactiveDay={selectedReactiveDay}
+                    onSelectReactiveDay={setSelectedReactiveDay}
+                    visibleReactiveSeries={visibleReactiveSeries}
+                    onToggleReactiveDay={toggleReactiveDay}
+                  />
+                </div>
 
-                <ThdVoltageSection
-                  rawChartData={rawChartData}
-                  seriesKeys={seriesKeys}
-                  selectedThdUDay={selectedThdUDay}
-                  onSelectThdUDay={setSelectedThdUDay}
-                  visibleThdFases={visibleThdFases}
-                  onToggleThdFase={toggleThdFase}
-                />
+                <div ref={thdChartRef}>
+                  <ThdVoltageSection
+                    rawChartData={rawChartData}
+                    seriesKeys={seriesKeys}
+                    selectedThdUDay={selectedThdUDay}
+                    onSelectThdUDay={setSelectedThdUDay}
+                    visibleThdFases={visibleThdFases}
+                    onToggleThdFase={toggleThdFase}
+                  />
+                </div>
               </>
             )}
 
             {mostrarItic && (
-              <IticCurveSection
-                iticEvents={iticEvents}
-                tensionNominal={board?.tensionNominal}
-                uploadingItic={uploadingItic}
-                onIticFileUpload={handleIticFileUpload}
-              />
+              <div ref={iticChartRef}>
+                <IticCurveSection
+                  iticEvents={iticEvents}
+                  tensionNominal={board?.tensionNominal}
+                  uploadingItic={uploadingItic}
+                  onIticFileUpload={handleIticFileUpload}
+                />
+              </div>
             )}
 
             {mostrarReciboLuz && (
@@ -1130,17 +1182,19 @@ const BoardDetailPage = () => {
 
             {/* Huella de carbono: calculada solo con las mediciones del CSV */}
             {mostrarMediciones && (
-              <CarbonEmissionsSection
-                energiaPorDiaData={energiaDiariaMedida}
-                visibleCarbonSeries={visibleCarbonSeries}
-                seriesKeys={diasSemanaKeys}
-                onToggleCarbonDay={toggleCarbonDay}
-              />
+              <div ref={carbonChartRef}>
+                <CarbonEmissionsSection
+                  energiaPorDiaData={energiaDiariaMedida}
+                  visibleCarbonSeries={visibleCarbonSeries}
+                  seriesKeys={diasSemanaKeys}
+                  onToggleCarbonDay={toggleCarbonDay}
+                />
+              </div>
             )}
           </>
         )}
 
-{/* ── SECCIÓN DIAGRAMA UNIFILAR ── */}
+        {/* ── SECCIÓN DIAGRAMA UNIFILAR ── */}
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           {/* Input oculto para subir la imagen */}
           <input
@@ -1160,19 +1214,19 @@ const BoardDetailPage = () => {
               </p>
             </div>
 
-              <button
-                type="button"
-                disabled={isUpdatingUnifilar}
-                onClick={() => {
-                  setReplacingImageIndex(0);
-                  fileInputRef.current?.click();
-                }}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition active:scale-95 disabled:opacity-50 cursor-pointer"
-                title="Reemplazar plano unifilar"
-              >
-                <RefreshCw size={13} className={isUpdatingUnifilar ? "animate-spin text-[#0797d5]" : "text-slate-500"} />
-                <span>{isUpdatingUnifilar ? "Subiendo plano..." : "Cambiar imagen"}</span>
-              </button>
+            <button
+              type="button"
+              disabled={isUpdatingUnifilar}
+              onClick={() => {
+                setReplacingImageIndex(0);
+                fileInputRef.current?.click();
+              }}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition active:scale-95 disabled:opacity-50 cursor-pointer"
+              title="Reemplazar plano unifilar"
+            >
+              <RefreshCw size={13} className={isUpdatingUnifilar ? "animate-spin text-[#0797d5]" : "text-slate-500"} />
+              <span>{isUpdatingUnifilar ? "Subiendo plano..." : "Cambiar imagen"}</span>
+            </button>
           </div>
 
           {/* Área del plano */}

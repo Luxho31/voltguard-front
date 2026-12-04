@@ -84,6 +84,7 @@ const NORMATIVAS = [
 const URL_MODULE_KEYS: [string, string][] = [
   ["/boards", "boards"],
   ["/grounding", "grounding"],
+  ["/tariff-analysis", "tariff-analysis"],
   ["/documents", "documents"],
   ["/medical-reports", "medical-reports"],
   ["/solar", "solar-panels"],
@@ -412,6 +413,36 @@ const SidebarComponent = ({
                 </NavLink>
               ))
             )}
+          </div>
+        ),
+      },
+      {
+        id: "tariff-analysis",
+        name: "Análisis Tarifario",
+        color: "text-amber-500",
+        count: 1, // o la cantidad de análisis guardados de la empresa si luego la traes de la BD
+        loading: false,
+        createTitle: "Nuevo Análisis Tarifario",
+        onCreate: () => {
+          onClose();
+          navigate(`/dashboard/companies/${code}/tariff-analysis`);
+        },
+        children: (
+          <div className="ml-3 border-l border-slate-200 pl-2 my-0.5 space-y-0.5">
+            <NavLink
+              to={`/dashboard/companies/${code}/tariff-analysis`}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer focus:outline-none ${
+                  isActive
+                    ? "text-amber-600 font-bold bg-amber-50"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`
+              }
+            >
+              <Receipt size={12} className="shrink-0 text-amber-500" />
+              <span className="truncate">Evaluación Tarifaria</span>
+            </NavLink>
           </div>
         ),
       },

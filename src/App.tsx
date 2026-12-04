@@ -50,6 +50,7 @@ import { SalesDashboardView } from './pages/dashboard/sales/SalesDashboardView'
 import { SubscriptionDetailPage } from './pages/dashboard/sales/SubscriptionDetailPage'
 import ReportDashboardPage from "./pages/dashboard/informations/ReportDashboardPage";
 import ReportViewerPage from "./pages/dashboard/informations/ReportViewerPage";
+import { TariffAnalysisView } from './pages/dashboard/tariff-analysis/TariffAnalysisView'
 
 const PlaceholderPage = ({ title }: { title: string }) => (
   <div className="p-6">
@@ -114,6 +115,10 @@ function App() {
                 <Route path="grounding" element={<GroundingDashboardPage />} />
                 <Route path="companies/:publicCode/grounding" element={<GroundingDashboardPage />} />
                 <Route path="companies/:publicCode/grounding/:pozoCode" element={<GroundingDashboardPage />} />
+
+                {/* ANÁLISIS TARIFARIO */}
+<Route path="tariff-analysis" element={<TariffAnalysisView />} />
+<Route path="companies/:publicCode/tariff-analysis" element={<TariffAnalysisView />} />
 
                 {/* 3. DOCUMENTOS ITSE */}
                 <Route path="documents/view/:id" element={<DocumentViewerPage />} />

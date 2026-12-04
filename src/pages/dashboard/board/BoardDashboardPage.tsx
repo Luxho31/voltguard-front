@@ -82,6 +82,8 @@ const BoardDashboardPage = () => {
   const [boardToMove, setBoardToMove] = useState<PublicCompanyBoardsItemDTO | null>(null);
   const [showBulkMoveModal, setShowBulkMoveModal] = useState(false);
 
+  const [downloadingCode, setDownloadingCode] = useState<string | null>(null);
+
   const effectivePublicCode =
     auth?.role === "ADMIN"
       ? typeof auth.companyPublicCode === "string"
@@ -235,13 +237,56 @@ const BoardDashboardPage = () => {
     }
   };
 
-  const handleGeneratePDF = async (boardCode: string) => {
-    if (!effectivePublicCode) return;
-    try {
-      const fullBoard = await publicGetCompanyBoardByCode(effectivePublicCode, boardCode);
-      generateBoardPDF(fullBoard);
+  // const handleGeneratePDF = async (boardCode: string) => {
+  //   if (!effectivePublicCode) return;
+  //   try {
+  //     const fullBoard = await publicGetCompanyBoardByCode(effectivePublicCode, boardCode);
+  //     generateBoardPDF(fullBoard);
+  //   } catch (error) {
+  //     console.error("Error generando PDF", error);
+  //   }
+  // };
+
+const handleGeneratePDF = async (boardCode: string) => {
+  if (!effectivePublicCode) return;
+  try {
+    setDownloadingCode(boardCode);
+    const fullBoard: any = await publicGetCompanyBoardByCode(
+      effectivePublicCode,
+      boardCode
+    );
+    console.log("FULL BOARD DESDE DASHBOARD:", fullBoard);
+
+      const companyLabel =
+        selectedCompany?.name ||
+        (typeof fullBoard?.company === "object" && fullBoard?.company?.name
+          ? fullBoard.company.name
+          : "Sin empresa");
+
+      await generateBoardPDF(fullBoard, {
+        companyName: companyLabel,
+        boardLocation: fullBoard?.location || "-",
+        iticSummary: Array.isArray(fullBoard?.iticEvents)
+          ? {
+            eventsCount: fullBoard.iticEvents.length,
+            tensionBase: Number(fullBoard?.tensionNominal) || 220,
+          }
+          : undefined,
+        thermographySummary: fullBoard?.thermography
+          ? {
+            hotspotTemp: fullBoard.thermography.stats?.max ?? null,
+            minTemp: fullBoard.thermography.stats?.min ?? null,
+            observation: fullBoard.thermography.observation ?? null,
+            thermalImageUrl: fullBoard.thermography.thermalImageUrl ?? null,
+            visualImageUrl: fullBoard.thermography.originalImageUrl ?? null,
+          }
+          : undefined,
+      });
     } catch (error) {
       console.error("Error generando PDF", error);
+      alert("No se pudo generar el reporte PDF.");
+    } finally {
+      setDownloadingCode(null);
     }
   };
 
@@ -560,13 +605,26 @@ const BoardDashboardPage = () => {
                           <QrCode size={15} />
                         </button>
 
-                        <button
+                        {/* <button
                           type="button"
                           onClick={() => handleGeneratePDF(board.code)}
                           className="flex size-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
                           title="Descargar Ficha PDF"
                         >
                           <FileDown size={15} />
+                        </button> */}
+
+                        <button
+                          type="button"
+                          disabled={downloadingCode === board.code}
+                          onClick={() => handleGeneratePDF(board.code)}
+                          className="flex size-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer disabled:opacity-50"
+                          title="Descargar Ficha PDF"
+                        >
+                          <FileDown
+                            size={15}
+                            className={downloadingCode === board.code ? "animate-pulse text-[#0797d5]" : ""}
+                          />
                         </button>
 
                         {/* <button

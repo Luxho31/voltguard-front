@@ -4,7 +4,6 @@ import {
     Building2,
     CheckCircle2,
     FileText,
-    GraduationCap,
     HeartPulse,
     ShieldCheck,
     Truck,
@@ -12,17 +11,36 @@ import {
     type LucideIcon
 } from "lucide-react";
 
-import inenLogo from "/companies_logo/inen.webp";
-import recoletaLogo from "/companies_logo/recoleta.webp";
-import safeplaceLogo from "/companies_logo/safeplace.webp";
 import sikaLogo from "/companies_logo/sika.webp";
 import volvoLogo from "/companies_logo/volvo.webp";
+import indelatLogo from "/companies_logo/indelat.webp";
 
-import inenImage from "/companies_portraits/inen.webp";
-import recoletaImage from "/companies_portraits/recoleta.webp";
-import safeplaceImage from "/companies_portraits/safeplace.webp";
 import sikaImage from "/companies_portraits/sika-lurin.webp";
 import volvoImage from "/companies_portraits/volvo-lurin.webp";
+import laminadosImage from "/companies_portraits/laminados.webp";
+import indelatImage from "/companies_portraits/indelat.webp";
+
+export interface HeroCarouselBanner {
+    id: string;
+    eyebrow: string;
+    title: string;
+    highlightWord?: string;
+    subtitle: string;
+    badge: string;
+    image: string;
+    alt: string;
+    layoutVariant: "hero-left" | "top-pill" | "split-bottom" | "badge-right" | "cta-checklist";
+    bullets?: string[];
+    primaryCta?: { label: string; href?: string; path?: string; isExternal?: boolean };
+    secondaryCta?: { label: string; path: string };
+}
+
+export interface Problems {
+    id: string;
+    title: string;
+    description: string;
+    image: string;
+}
 
 export interface Stat {
     id: string;
@@ -56,7 +74,7 @@ export interface Metric {
 export interface Story {
     id: string;
     company: string;
-    logo: string;
+    logo?: string;
     sector: string;
     sectorIcon: LucideIcon;
     image: string;
@@ -72,6 +90,99 @@ export interface Story {
 export interface FAQItem {
     q: string;
     a: string;
+}
+
+export interface EnergyAuditStep {
+    id: string;
+    stepNumber: string;
+    tag: string;
+    title: string;
+    highlightWord: string;
+    subtitle: string;
+    painMetric: string;
+    solutionDetail: string;
+    image: string;
+    imageAlt: string;
+    isCtaStep?: boolean;
+    checklist?: string[];
+    analogy?: {
+        labelA: string;
+        valueA: string;
+        labelB: string;
+        valueB: string;
+    };
+}
+
+export interface ElectricalCheckupStep {
+    id: string;
+    stepNumber: string;
+    phaseLabel: string;
+    title: string;
+    highlightWord: string;
+    subtitle: string;
+    detail: string;
+    image: string;
+    imageAlt: string;
+    clinicalMetrics?: {
+        iticSummary: string;
+        peakThdu: string;
+        peakTime: string;
+        avgThdu: string;
+        limitThdu: string;
+        standardLabel: string;
+    };
+    checklist?: string[];
+    isCtaStep?: boolean;
+}
+
+export interface DigitalTwinShowcaseStep {
+    id: string;
+    stepNumber: string;
+    phaseLabel: string;
+    title: string;
+    highlightWord: string;
+    subtitle: string;
+    detail: string;
+    image: string;
+    imageAlt: string;
+    comparison?: {
+        leftLabel: string;
+        rightLabel: string;
+        rightPill: string;
+        highlights: string[];
+    };
+    pillars?: {
+        category: string;
+        title: string;
+        description: string;
+    }[];
+    activeBanner?: string;
+    isCtaStep?: boolean;
+}
+
+export interface ThermographyStep {
+    id: string;
+    stepNumber: string;
+    phaseLabel: string;
+    title: string;
+    highlightWord: string;
+    subtitle: string;
+    detail: string;
+    image: string;
+    imageAlt: string;
+    thermalSnapshot?: {
+        boardName: string;
+        code: string;
+        maxTemp: string;
+        spotTemp: string;
+        viewModes: string;
+    };
+    standards?: {
+        title: string;
+        description: string;
+    }[];
+    footnote?: string;
+    isCtaStep?: boolean;
 }
 
 export const HOME_CONTENT = {
@@ -111,6 +222,80 @@ export const HOME_CONTENT = {
         { id: "h3", prefix: "+", target: 250, suffix: "", label: "Certificados con firma CIP*" }
     ] as Stat[],
 
+    carouselBanners: [
+        {
+            id: "banner-1-por-que-pagas",
+            eyebrow: "01 · Eficiencia Energética",
+            title: "¿Sabes por qué pagas lo que pagas en tu recibo de energía?",
+            highlightWord: "por qué pagas",
+            subtitle:
+                "Identifica sobrecostos en tus tableros eléctricos con mediciones reales y expediente digital 24/7.",
+            badge: "VoltGuard · Gemelo Digital",
+            image: "../../../public/banners/banner_1_Gancho.png",
+            alt: "¿Sabes por qué pagas lo que pagas en tu recibo de energía?",
+            layoutVariant: "hero-left",
+            primaryCta: { label: "Agendar diagnóstico", path: "/contact-sales?service=chequeo" },
+            secondaryCta: { label: "Ver la plataforma", path: "/auth" }
+        },
+        {
+            id: "banner-2-energia-no-usas",
+            eyebrow: "02 · Pérdidas Ocultas",
+            title: "Hay energía que pagas y no usas",
+            highlightWord: "no usas",
+            subtitle: "Te mostramos cuánta y dónde se desperdicia en tus circuitos.",
+            badge: "Medición en Planta",
+            image: "../../../public/banners/banner_2_Armonicos.png",
+            alt: "Hay energía que pagas y no usas — Te mostramos cuánta y dónde",
+            layoutVariant: "top-pill",
+            primaryCta: { label: "Ver la plataforma", path: "/auth" }
+        },
+        {
+            id: "banner-3-reactiva",
+            eyebrow: "03 · Factor de Potencia",
+            title: "¿Pagas energía reactiva en tu recibo de energía?",
+            highlightWord: "energía reactiva",
+            subtitle: "Un factor de potencia bajo se cobra. Te decimos por qué y cómo evitarlo.",
+            badge: "kW vs kVAR",
+            image: "../../../public/banners/banner_3_Reactiva.png",
+            alt: "¿Pagas energía reactiva en tu recibo de energía?",
+            layoutVariant: "split-bottom",
+            primaryCta: { label: "Evaluar reactiva", path: "/contact-sales?service=tarifaria" }
+        },
+        {
+            id: "banner-4-termografia",
+            eyebrow: "04 · Mantenimiento Predictivo",
+            title: "Lo que se calienta hoy, se para mañana",
+            highlightWord: "se para mañana",
+            subtitle: "Termografía infrarroja: mantenimiento predictivo, más barato que una parada de planta.",
+            badge: "NFPA 70B",
+            image: "../../../public/banners/banner_4_Termografia.png",
+            alt: "Lo que se calienta hoy, se para mañana — Termografía infrarroja",
+            layoutVariant: "badge-right",
+            primaryCta: { label: "Agendar termografía", path: "/contact-sales?service=chequeo" }
+        },
+        {
+            id: "banner-5-cta",
+            eyebrow: "05 · Diagnóstico + Plataforma",
+            title: "Ponle números a tus pérdidas",
+            highlightWord: "números",
+            subtitle: "Diagnóstico técnico con respaldo CIP y expediente activo en VoltGuard.",
+            badge: "GESENER · VoltGuard",
+            image: "../../../public/banners/banner_5_CTA.png",
+            alt: "Ponle números a tus pérdidas — VoltGuard",
+            layoutVariant: "cta-checklist",
+            bullets: [
+                "Medición en planta",
+                "Informe digital firmado por ingeniero colegiado",
+                "Plataforma VoltGuard incluida"
+            ],
+            primaryCta: {
+                label: "WhatsApp +51 970 733 451",
+                href: "https://wa.me/51970733451?text=Hola%20GESENER%2C%20quiero%20ponerle%20n%C3%BAmeros%20a%20mis%20p%C3%A9rdidas%20energ%C3%A9ticas%20con%20VoltGuard.",
+                isExternal: true
+            }
+        }
+    ] as HeroCarouselBanner[],
+
     trustStandards: [
         "IEC 61000-4-30",
         "NTCSE",
@@ -121,28 +306,427 @@ export const HOME_CONTENT = {
         "FIRMA CIP"
     ],
 
+    energyAuditSection: {
+        badge: "Eficiencia Energética",
+        headline: "Diagnóstico paso a paso de tu consumo y recibo eléctrico",
+        highlightedHeadline: "paso a paso",
+        subheadline:
+            "Recorre los 5 puntos clave que explican por qué pagas lo que pagas y cómo llevarlo a números claros en VoltGuard.",
+        steps: [
+            {
+                id: "sabes-por-que",
+                stepNumber: "01",
+                tag: "Eficiencia Energética",
+                title: "¿Sabes por qué pagas lo que pagas en tu recibo de energía?",
+                highlightWord: "por qué pagas",
+                subtitle: "El recibo no siempre refleja solo lo que tu operación produce.",
+                painMetric: "Fugas en el tablero y cargos que pasan desapercibidos.",
+                solutionDetail:
+                    "Muchas empresas revisan el monto total a fin de mes sin desglosar qué parte corresponde a uso útil, ineficiencia de red o sobrecostos evitables en el tablero.",
+                image: "../../../public/banners/energyAuditSection/banner_C1_1_Gancho.png",
+                imageAlt: "Tablero eléctrico y recibo de energía con fuga de dinero"
+            },
+            {
+                id: "energia-que-pagas",
+                stepNumber: "02",
+                tag: "Armónicos y Pérdidas",
+                title: "Hay energía que pagas y no usas",
+                highlightWord: "no usas",
+                subtitle: "Te mostramos cuánta y dónde.",
+                painMetric: "Pérdidas por armónicos y consumos que no aportan producción.",
+                solutionDetail:
+                    "Identificamos qué cargas y tramos de tu instalación generan energía que terminas facturando sin traducirse en trabajo útil para tu planta o local.",
+                image: "../../../public/banners/energyAuditSection/banner_C1_2_Armonicos.png",
+                imageAlt: "Ingeniero revisando factura eléctrica y reportes de consumo"
+            },
+            {
+                id: "energia-reactiva",
+                stepNumber: "03",
+                tag: "Factor de Potencia",
+                title: "¿Pagas energía reactiva en tu recibo de energía?",
+                highlightWord: "energía reactiva",
+                subtitle: "Un factor de potencia bajo se cobra. Te decimos por qué y cómo evitarlo.",
+                painMetric: "Penalidad en recibo por exceso de energía reactiva.",
+                solutionDetail:
+                    "Visualizamos la diferencia entre la energía reactiva (que ocupa capacidad sin hacer trabajo útil) y la energía utilizada en tu operación para corregirla a tiempo.",
+                image: "../../../public/banners/energyAuditSection/banner_C1_3_Reactiva.png",
+                imageAlt: "Comparación de potencia reactiva y potencia real",
+                analogy: {
+                    labelA: "Energía no útil",
+                    valueA: "Potencia Reactiva (kVAR)",
+                    labelB: "Energía Utilizada",
+                    valueB: "Potencia Real (kW)"
+                }
+            },
+            {
+                id: "lo-que-se-calienta",
+                stepNumber: "04",
+                tag: "Termografía Infrarroja",
+                title: "Lo que se calienta hoy, se para mañana",
+                highlightWord: "se para mañana",
+                subtitle: "Termografía infrarroja: mantenimiento predictivo, más barato que una parada de planta.",
+                painMetric: "Calentamiento anómalo previo a fallas y paradas.",
+                solutionDetail:
+                    "Detectamos puntos calientes en tableros y componentes eléctri  cos mediante cámara térmica antes de que provoquen disparos, daños o detenciones imprevistas.",
+                image: "../../../public/banners/energyAuditSection/banner_C1_4_Termografia.png",
+                imageAlt: "Especialista con cámara termográfica FLIR inspeccionando tablero"
+            },
+            {
+                id: "ponle-numeros",
+                stepNumber: "05",
+                tag: "Diagnóstico en Campo",
+                title: "Ponle números a tus pérdidas",
+                highlightWord: "números",
+                subtitle: "Convierte cada hallazgo en un plan técnico medible y respaldado.",
+                painMetric: "De la sospecha al expediente técnico con datos reales.",
+                solutionDetail:
+                    "Integramos la medición en tu instalación, el respaldo profesional y el seguimiento en plataforma para cuantificar exactamente qué estás perdiendo y cómo corregirlo.",
+                image: "../../../public/banners/energyAuditSection/banner_C1_5_CTA.png",
+                imageAlt: "Revisión de imágenes térmicas en tablet y cámara infrarroja",
+                isCtaStep: true,
+                checklist: [
+                    "Medición en planta",
+                    "Informe digital firmado por ingeniero colegiado",
+                    "Plataforma VoltGuard incluida"
+                ]
+            }
+        ] as EnergyAuditStep[]
+    },
+
+    electricalCheckupSection: {
+        badge: "Chequeo Eléctrico",
+        headline: "Diagnóstico clínico de tus tableros y equipos críticos",
+        highlightedHeadline: "clínico",
+        subheadline:
+            "De la consulta y medición tipo electrocardiograma hasta la historia clínica y el plan correctivo en VoltGuard.",
+        steps: [
+            {
+                id: "consulta-equipos",
+                stepNumber: "01",
+                phaseLabel: "Consulta",
+                title: "Tus equipos también se enferman",
+                highlightWord: "se enferman",
+                subtitle:
+                    "Somos sus médicos: los diagnosticamos para que vivan más años y funcionen correctamente.",
+                detail:
+                    "Evaluamos el estado de salud real de tus activos críticos antes de que el desgaste acumulado o las fallas eléctricas comprometan su vida útil y continuidad.",
+                image: "../../../public/banners/electricalCheckupSection/banner_C3_1_Consulta.png",
+                imageAlt: "Técnica realizando diagnóstico con equipo de medición en sala clínica"
+            },
+            {
+                id: "chequeo-pulso",
+                stepNumber: "02",
+                phaseLabel: "Chequeo",
+                title: "Le tomamos el pulso a tu tablero",
+                highlightWord: "a tu tablero",
+                subtitle:
+                    "Instalamos analizadores de calidad de energía que, como un electrocardiograma, registran tensión, corriente, armónicos y eventos.",
+                detail:
+                    "Capturamos el comportamiento eléctrico continuo en tus tableros con registro de alta resolución para ver qué ocurre en cada fase y cada ciclo.",
+                image: "../../../public/banners/electricalCheckupSection/banner_C3_2_Chequeo.png",
+                imageAlt: "Especialista con equipo de protección midiendo en tablero con analizador"
+            },
+            {
+                id: "sintomas-ocultos",
+                stepNumber: "03",
+                phaseLabel: "Síntomas",
+                title: "Encontramos y ubicamos los síntomas",
+                highlightWord: "los síntomas",
+                subtitle:
+                    "Picos, microcortes y sobretensiones que duran menos que un parpadeo. Tú no los percibes, pero dañan tus equipos.",
+                detail:
+                    "Localizamos eventos transitorios breves que no siempre disparan una protección de inmediato, pero estresan fuentes, variadores, PLCs y tarjetas electrónicas.",
+                image: "../../../public/banners/electricalCheckupSection/banner_C3_3_Sintomas.png",
+                imageAlt: "Ingeniero inspeccionando tablero y equipos de potencia con instrumento portátil"
+            },
+            {
+                id: "historia-clinica",
+                stepNumber: "04",
+                phaseLabel: "Historia clínica",
+                title: "Tu historia clínica, clara y precisa",
+                highlightWord: "clara y precisa",
+                subtitle:
+                    "VoltGuard muestra tus parámetros eléctricos, como armónicos y variaciones de tensión, de forma ágil, práctica y sencilla.",
+                detail:
+                    "Contrastamos los eventos frente a la Curva de Tolerancia ITIC y supervisamos la Distorsión Armónica Total de tensión (THD-U) para detectar cuándo se supera el límite permitido.",
+                image: "../../../public/banners/electricalCheckupSection/banner_C3_4_Historia_clinica.png",
+                imageAlt: "Curva de Tolerancia ITIC y panel de calidad de tensión THD-U en VoltGuard",
+                clinicalMetrics: {
+                    iticSummary: "Curva ITIC · Fases L1, L2 y L3",
+                    peakThdu: "13.83%",
+                    peakTime: "Pico máximo a las 12:05 hrs",
+                    avgThdu: "9.62%",
+                    limitThdu: "5.00%",
+                    standardLabel: "IEEE 519 / CNE · BT ≤ 1 kV"
+                }
+            },
+            {
+                id: "plan-correctivo",
+                stepNumber: "05",
+                phaseLabel: "Correctivos",
+                title: "Y te damos el mejor plan correctivo",
+                highlightWord: "plan correctivo",
+                subtitle:
+                    "Acciones concretas respaldadas por diagnóstico y seguimiento continuo en plataforma.",
+                detail:
+                    "Traducimos la historia clínica eléctrica en medidas priorizadas para proteger tus equipos, cumplir la normativa y mantener tu operación bajo control.",
+                image: "../../../public/banners/electricalCheckupSection/banner_C3_5_Correctivos.png",
+                imageAlt: "Ingeniero revisando diagnóstico en tablet junto a tablero eléctrico",
+                checklist: [
+                    "Qué corregir y qué potenciar",
+                    "La protección que exige la norma",
+                    "Todo tu perfil energético, activo en VoltGuard"
+                ],
+                isCtaStep: true
+            }
+        ] as ElectricalCheckupStep[]
+    },
+
+    digitalTwinShowcase: {
+        badge: "Gemelo Digital",
+        headline: "Del tablero físico al expediente digital en VoltGuard",
+        highlightedHeadline: "expediente digital",
+        subheadline:
+            "Recorre los 5 pasos para entender por qué conviene digitalizar tu tablero, qué cubre y cómo consultarlo desde tu QR.",
+        steps: [
+            {
+                id: "por-que-gemelo",
+                stepNumber: "01",
+                phaseLabel: "Por qué",
+                title: "¿Por qué tu tablero eléctrico debería tener un gemelo digital?",
+                highlightWord: "gemelo digital",
+                subtitle:
+                    "Compara el tablero tradicional con un tablero respaldado por diagnóstico, trazabilidad y datos vivos.",
+                detail:
+                    "Pasas de una caja cerrada sin historial a un gemelo digital activo que vincula el estado físico del tablero con indicadores energéticos y normativos.",
+                image: "../../../public/banners/digitalTwinShowcase/banner_C4_1_Por_que.png",
+                imageAlt: "Comparación entre tablero eléctrico tradicional y su gemelo digital con métricas en VoltGuard",
+                comparison: {
+                    leftLabel: "El tablero de siempre",
+                    rightLabel: "Con su gemelo digital",
+                    rightPill: "GEMELO DIGITAL ACTIVO",
+                    highlights: [
+                        "Consumo de Energía",
+                        "Huella de CO₂ · 0.2 t CO₂e evitadas",
+                        "Optimización de Tarifa · S/ -10%"
+                    ]
+                }
+            },
+            {
+                id: "la-respuesta",
+                stepNumber: "02",
+                phaseLabel: "La respuesta",
+                title: "En tu tablero eléctrico hay más que energía",
+                highlightWord: "más que energía",
+                subtitle: "Como no lo ves, no sabes:",
+                detail:
+                    "Sin medición ni registro estructurado, se pierden señales clave sobre costos eléctricos, salud de la red y evolución de tus indicadores operativos.",
+                image: "../../../public/banners/digitalTwinShowcase/banner_C4_2_La_respuesta.png",
+                imageAlt: "Tres claves ocultas en el tablero: gasto energético, calidad de energía e indicadores",
+                pillars: [
+                    {
+                        category: "S/",
+                        title: "En qué se gasta tu dinero",
+                        description: "Si ahorras o pierdes por tarifa, energía reactiva o potencia contratada."
+                    },
+                    {
+                        category: "Calidad",
+                        title: "Cómo está tu calidad de energía",
+                        description: "Armónicos y eventos que acortan la vida de tus equipos."
+                    },
+                    {
+                        category: "Indicadores",
+                        title: "Qué te dicen tus indicadores",
+                        description: "Datos que nadie registra ni vuelve a mirar."
+                    }
+                ]
+            },
+            {
+                id: "como-funciona",
+                stepNumber: "03",
+                phaseLabel: "Cómo",
+                title: "Gestionamos tu tablero eléctrico y lo digitalizamos en VoltGuard",
+                highlightWord: "lo digitalizamos",
+                subtitle:
+                    "Escanea el QR de tu tablero y consúltalo desde tu celular, tablet o computadora.",
+                detail:
+                    "Levantamos la información en campo, la ordenamos en tu expediente digital y la vinculamos con el código QR del tablero para acceder al instante cuando lo necesites.",
+                image: "../../../public/banners/digitalTwinShowcase/banner_C4_3_Como.png",
+                imageAlt: "Especialista con equipo de protección midiendo dentro de un tablero eléctrico"
+            },
+            {
+                id: "que-incluye",
+                stepNumber: "04",
+                phaseLabel: "Qué",
+                title: "Un solo equipo. Todo tu tablero, digital.",
+                highlightWord: "Todo tu tablero, digital.",
+                subtitle:
+                    "Mantenimiento predictivo, seguridad eléctrica y cumplimiento normativo centralizados.",
+                detail:
+                    "Integramos medición y evaluación técnica bajo un mismo marco para mantener un expediente claro y trazable en el tiempo.",
+                image: "../../../public/banners/digitalTwinShowcase/banner_C4_4_Que.png",
+                imageAlt: "Pilares de mantenimiento predictivo NFPA 70B, seguridad NFPA 70E y Defensa Civil",
+                pillars: [
+                    {
+                        category: "Mantenimiento predictivo",
+                        title: "Power quality y termografía infrarroja",
+                        description: "Medimos para anticipar fallas, según NFPA 70B."
+                    },
+                    {
+                        category: "Seguridad",
+                        title: "Riesgo de arco y choque eléctrico",
+                        description: "Lo evaluamos según NFPA 70E."
+                    },
+                    {
+                        category: "Cumplimiento",
+                        title: "Documentación para Defensa Civil",
+                        description: "La preparamos para tu inspección."
+                    }
+                ],
+                activeBanner:
+                    "Todo en un expediente digital activo: lo consultas 24/7, lo analizas y le sigues la trazabilidad."
+            },
+            {
+                id: "cierre-digitaliza",
+                stepNumber: "05",
+                phaseLabel: "Cierre",
+                title: "¿Listo para digitalizar tu tablero?",
+                highlightWord: "digitalizar tu tablero",
+                subtitle: "Agenda tu diagnóstico y te decimos por dónde empezar.",
+                detail:
+                    "Coordina con nuestro equipo técnico para evaluar tus tableros, priorizar acciones y activar su expediente en VoltGuard.",
+                image: "../../../public/banners/digitalTwinShowcase/banner_C4_5_Cierre.png",
+                imageAlt: "Especialista revisando datos del analizador de red en laptop de escritorio",
+                isCtaStep: true
+            }
+        ] as DigitalTwinShowcaseStep[]
+    },
+
+    thermographySection: {
+        badge: "Termografía",
+        headline: "Inspección térmica y gestión activa en VoltGuard",
+        highlightedHeadline: "gestión activa",
+        subheadline:
+            "Recorre los 5 pasos desde la detección de puntos calientes hasta el análisis lado a lado en plataforma y el respaldo normativo.",
+        steps: [
+            {
+                id: "por-que-termografia",
+                stepNumber: "01",
+                phaseLabel: "Por qué",
+                title: "Muchas paradas no programadas empiezan con un punto caliente.",
+                highlightWord: "un punto caliente.",
+                subtitle: "Empieza como unos grados de más. Termina en una parada de planta.",
+                detail:
+                    "Un calentamiento localizado en conexiones, bornes o barras puede evolucionar sin aviso hasta provocar fallas mayores o detenciones operativas costosas.",
+                image: "../../../public/banners/ThermographySection/banner_C5_1_Por_que.png",
+                imageAlt: "Tablero eléctrico con signos de calentamiento y humo en planta industrial"
+            },
+            {
+                id: "solucion-termografia",
+                stepNumber: "02",
+                phaseLabel: "La solución",
+                title: "La termografía detecta las fallas térmicas cuando aún son incipientes.",
+                highlightWord: "cuando aún son incipientes.",
+                subtitle: "Sin contacto, sin detener la producción y con tus equipos operando a carga real.",
+                detail:
+                    "Al medir en condiciones reales de operación, identificamos anomalías térmicas tempranas para programar intervenciones preventivas sin interrumpir tu turno.",
+                image: "../../../public/banners/ThermographySection/banner_C5_2_La_solucion.png",
+                imageAlt: "Especialista utilizando cámara termográfica FLIR en tablero energizado"
+            },
+            {
+                id: "gestion-voltguard",
+                stepNumber: "03",
+                phaseLabel: "VoltGuard",
+                title: "Un informe termográfico en PDF se archiva. En VoltGuard, se gestiona.",
+                highlightWord: "En VoltGuard, se gestiona.",
+                subtitle:
+                    "Imagen térmica y visual, lado a lado. Analizas cada punto dentro de VoltGuard, junto con tus demás mediciones eléctricas.",
+                detail:
+                    "Centraliza la captura infrarroja y la fotografía visual de cada tablero dentro de tu expediente digital para revisar temperaturas y dar seguimiento continuo.",
+                image: "../../../public/banners/ThermographySection/banner_C5_3_VoltGuard.png",
+                imageAlt: "Vista en VoltGuard del Tablero General TG-01 con termografía interactiva y foto visual lado a lado",
+                thermalSnapshot: {
+                    boardName: "TABLERO GENERAL TG-01",
+                    code: "ELC-MIR-TE-001",
+                    maxTemp: "MAX 33.1 °C",
+                    spotTemp: "32.55 °C",
+                    viewModes: "Termografía Interactiva + Cámara Visual FLIR"
+                }
+            },
+            {
+                id: "respaldo-tecnico",
+                stepNumber: "04",
+                phaseLabel: "Respaldo",
+                title: "Lo inspeccionan termógrafos certificados Nivel 2 ITC*",
+                highlightWord: "Nivel 2 ITC*",
+                subtitle:
+                    "Metodología técnica, equipos especializados y apego a normas internacionales de mantenimiento y seguridad.",
+                detail:
+                    "Cada inspección combina criterio especializado con protocolos definidos para evaluar condiciones térmicas y riesgos asociados en campo.",
+                image: "../../../public/banners/ThermographySection/banner_C5_4_Respaldo.png",
+                imageAlt: "Respaldo de termógrafos certificados Nivel 2 ITC, equipos de alta resolución y normas NFPA 70B y NFPA 70E",
+                standards: [
+                    {
+                        title: "Equipos termográficos y drones de alta resolución",
+                        description: "Portátiles y aéreos: miden la temperatura de cada punto."
+                    },
+                    {
+                        title: "Procedimientos bajo NFPA 70B",
+                        description: "Estándar de mantenimiento predictivo de equipos eléctricos."
+                    },
+                    {
+                        title: "Ejecución de trabajos bajo NFPA 70E",
+                        description: "Estándar de seguridad para intervenir equipos energizados."
+                    }
+                ],
+                footnote: "* ITC: Infrared Training Center. Certificación de termógrafos bajo ISO 18436-7."
+            },
+            {
+                id: "cierre-termografia",
+                stepNumber: "05",
+                phaseLabel: "Cierre",
+                title: "Agenda la termografía de tus tableros eléctricos.",
+                highlightWord: "de tus tableros eléctricos.",
+                subtitle: "Recibe y analiza tus hallazgos en VoltGuard.",
+                detail:
+                    "Coordina la inspección térmica de tus tableros y mantén tus registros y observaciones organizados dentro de la plataforma.",
+                image: "../../../public/banners/ThermographySection/banner_C5_5_Cierre.png",
+                imageAlt: "Especialista con casco y cámara termográfica lista para inspección en campo",
+                isCtaStep: true
+            }
+        ] as ThermographyStep[]
+    },
+
     problems: [
         {
+            id: "Fuga_de_conocimiento",
             title: "Fuga de conocimiento",
             description:
-                "La rotación de personal técnico se lleva planos, mediciones históricas y criterio operativo en archivos dispersos."
+                "La rotación de personal técnico se lleva planos, mediciones históricas y criterio operativo en archivos dispersos.",
+            image: "../../../public/problems/Fuga_de_conocimiento.jpg"
         },
         {
+            id: "Multas_y_clausura_ITSE",
             title: "Multas y clausura ITSE",
             description:
-                "Observaciones de Defensa Civil por unifilares desactualizados, falta de firma CIP o rotulación fuera de norma CNE."
+                "Observaciones de Defensa Civil por unifilares desactualizados, falta de firma CIP o rotulación fuera de norma CNE.",
+            image: "../../../public/problems/Multas_y_clausura_ITSE.jpg"
         },
         {
+            id: "Paradas_imprevistas",
             title: "Paradas imprevistas",
             description:
-                "Puntos calientes y fallas de aislamiento que detienen la producción sin alertas tempranas de mantenimiento."
+                "Puntos calientes y fallas de aislamiento que detienen la producción sin alertas tempranas de mantenimiento.",
+            image: "../../../public/problems/Paradas_imprevistas.jpg"
         },
         {
+            id: "Emisiones_y_sobrecostos_invisibles",
             title: "Emisiones y sobrecostos invisibles",
             description:
-                "Energía reactiva penalizada y consumos en hora punta sin trazabilidad para reportes ESG o ISO 50001."
+                "Energía reactiva penalizada y consumos en hora punta sin trazabilidad para reportes ESG o ISO 50001.",
+            image: "../../../public/problems/Emisiones_y_sobrecostos_invisibles.jpg"
         }
-    ],
+    ] as Problems[],
 
     symptoms: [
         {
@@ -208,7 +792,7 @@ export const HOME_CONTENT = {
             badge: "Medición e Instrumental",
             badgeColor: "bg-[#0797d5] text-white",
             accentColor: "#0797d5",
-            src: "/specialized_engineers_home.webp",
+            src: "/Inspeccion_ITSE.jpg",
             title: "Inspección ITSE & Clase A Presencial",
             sub: "Levantamiento de observaciones en campo, revisión técnica de tableros, analizador Clase A (7 días) y pruebas SPAT con instrumentos calibrados."
         },
@@ -355,6 +939,28 @@ export const HOME_CONTENT = {
 
     stories: [
         {
+            id: "volvo",
+            company: "Volvo Perú",
+            logo: volvoLogo,
+            sector: "Transporte",
+            sectorIcon: Truck,
+            image: volvoImage,
+            sectorColor: "text-blue-700",
+            tagline: "Visibilidad total de sus tableros en talleres y sedes",
+            challenge:
+                "Tener una visión clara del estado eléctrico en zonas de trabajo de alta exigencia.",
+            solution:
+                "Unifican el diagnóstico de sus tableros para tomar decisiones con respaldo.",
+            year: "2026",
+            accentColor: "#1d4ed8",
+            metrics: [
+                { label: "Tableros inspeccionados", value: "171", icon: Zap },
+                { label: "Observaciones registradas", value: "13", icon: FileText },
+                { label: "Informe técnico", value: "1", icon: CheckCircle2 },
+                { label: "Servicio", value: "Completado", icon: Award }
+            ]
+        },
+        {
             id: "sika",
             company: "SIKA Perú",
             logo: sikaLogo,
@@ -362,11 +968,11 @@ export const HOME_CONTENT = {
             sectorIcon: Building2,
             image: sikaImage,
             sectorColor: "text-orange-600",
-            tagline: "Inspección y evaluación técnica de tableros eléctricos industriales",
+            tagline: "Control claro y preventivo en sus tableros de producción",
             challenge:
-                "SIKA requería conocer el estado actual de sus tableros eléctricos en áreas de producción para identificar posibles riesgos y oportunidades de mejora.",
+                "Evitar que las fallas o el desgaste en planta pasen desapercibidos en el día a día.",
             solution:
-                "Se realizó la inspección técnica de los tableros, verificando componentes, protecciones, condiciones de operación y levantando observaciones para su posterior corrección.",
+                "Hoy centralizan el estado de sus tableros y el seguimiento de mejoras en un solo lugar.",
             year: "2026",
             accentColor: "#f97316",
             metrics: [
@@ -377,90 +983,44 @@ export const HOME_CONTENT = {
             ]
         },
         {
-            id: "recoleta",
-            company: "Colegio SS.CC. Recoleta",
-            logo: recoletaLogo,
-            sector: "Educación",
-            sectorIcon: GraduationCap,
-            image: recoletaImage,
-            sectorColor: "text-violet-600",
-            tagline: "Evaluación de tableros eléctricos en infraestructura educativa",
+            id: "laminados",
+            company: "Laminados",
+            // logo: "/companies_logo/laminados.webp",
+            sector: "Industria",
+            sectorIcon: Building2,
+            image: laminadosImage,
+            sectorColor: "text-slate-700",
+            tagline: "Continuidad operativa en líneas de alta demanda eléctrica",
             challenge:
-                "El colegio buscaba verificar las condiciones de seguridad y operación de los tableros eléctricos distribuidos en sus diferentes ambientes.",
+                "Prevenir detenciones en procesos continuos sin perder el historial de cada tablero.",
             solution:
-                "Se inspeccionaron los tableros eléctricos y se documentaron observaciones relacionadas con seguridad, identificación y mantenimiento.",
+                "Mantienen el control técnico de sus equipos y el avance de cada observación al alcance.",
             year: "2026",
-            accentColor: "#7c3aed",
+            accentColor: "#0f172a",
             metrics: [
-                { label: "Tableros inspeccionados", value: "109", icon: Zap },
-                { label: "Observaciones registradas", value: "17", icon: FileText },
-                { label: "Informe técnico", value: "1", icon: CheckCircle2 },
+                { label: "Tableros inspeccionados", value: "100%", icon: Zap },
+                { label: "Seguimiento activo", value: "24/7", icon: CheckCircle2 },
                 { label: "Servicio", value: "Completado", icon: Award }
             ]
         },
         {
-            id: "inen",
-            company: "INEN",
-            logo: inenLogo,
-            sector: "Salud",
+            id: "indelat",
+            company: "Indelat",
+            logo: indelatLogo,
+            sector: "Salud / Industria",
             sectorIcon: HeartPulse,
-            image: inenImage,
+            image: indelatImage,
             sectorColor: "text-sky-600",
-            tagline: "Inspección eléctrica en instalaciones críticas de salud",
+            tagline: "Confiabilidad eléctrica en entornos de precisión y control",
             challenge:
-                "Era necesario verificar las condiciones de operación de tableros eléctricos que alimentan áreas críticas y de soporte.",
+                "Garantizar condiciones estables en instalaciones donde la continuidad es clave.",
             solution:
-                "Se desarrolló una inspección técnica documentada, registrando hallazgos y recomendaciones para mejorar la confiabilidad de las instalaciones.",
+                "Ordenan sus registros técnicos y planes de acción para responder con rapidez.",
             year: "2026",
             accentColor: "#0284c7",
             metrics: [
-                { label: "Tableros inspeccionados", value: "12", icon: Zap },
-                { label: "Observaciones registradas", value: "14", icon: FileText },
-                { label: "Informe técnico", value: "1", icon: CheckCircle2 },
-                { label: "Servicio", value: "Completado", icon: Award }
-            ]
-        },
-        {
-            id: "safeplace",
-            company: "Safeplace",
-            logo: safeplaceLogo,
-            sector: "Arquitectura",
-            sectorIcon: Building2,
-            image: safeplaceImage,
-            sectorColor: "text-rose-600",
-            tagline: "Inspección y mantenimiento de tableros eléctricos para una clínica",
-            challenge:
-                "La instalación requería evaluar el estado de sus tableros eléctricos y ejecutar mantenimiento preventivo para garantizar su correcto funcionamiento.",
-            solution:
-                "Se realizó la inspección técnica, limpieza, ajuste de conexiones y documentación de observaciones para futuras acciones de mejora.",
-            year: "2026",
-            accentColor: "#e11d48",
-            metrics: [
-                { label: "Tableros atendidos", value: "5", icon: Zap },
-                { label: "Mantenimientos realizados", value: "12", icon: CheckCircle2 },
-                { label: "Observaciones registradas", value: "8", icon: FileText },
-                { label: "Servicio", value: "Completado", icon: Award }
-            ]
-        },
-        {
-            id: "volvo",
-            company: "Volvo Perú",
-            logo: volvoLogo,
-            sector: "Transporte",
-            sectorIcon: Truck,
-            image: volvoImage,
-            sectorColor: "text-blue-700",
-            tagline: "Evaluación técnica de tableros eléctricos en instalaciones de servicio",
-            challenge:
-                "Se requería conocer el estado de los tableros eléctricos que alimentan las áreas operativas y talleres.",
-            solution:
-                "Se realizó una inspección completa de los tableros eléctricos, verificando componentes, protecciones y condiciones generales de operación.",
-            year: "2026",
-            accentColor: "#1d4ed8",
-            metrics: [
-                { label: "Tableros inspeccionados", value: "171", icon: Zap },
-                { label: "Observaciones registradas", value: "13", icon: FileText },
-                { label: "Informe técnico", value: "1", icon: CheckCircle2 },
+                { label: "Tableros inspeccionados", value: "100%", icon: Zap },
+                { label: "Seguimiento activo", value: "24/7", icon: CheckCircle2 },
                 { label: "Servicio", value: "Completado", icon: Award }
             ]
         }
