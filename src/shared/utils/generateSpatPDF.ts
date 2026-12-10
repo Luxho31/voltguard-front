@@ -8,6 +8,7 @@ export interface SpatReportData {
   issueDate: string;
   validityDate: string;
   globalResult: string;
+  fileName?: string;
   logoUrl?: string;
   chartImages?: { resistance?: string; leakage?: string; rod?: string; ph?: string };
 
@@ -81,6 +82,19 @@ function sanitizePdfText(text: string): string {
     .replace(/\u2264/g, "<=")
     .replace(/\u2265/g, ">=")
     .replace(/\u03A9/g, "Ohm");
+}
+
+function buildSafePdfFileName(rawName: string): string {
+  const cleaned = rawName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // quita tildes (ej. ó -> o)
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, "_") // reemplaza espacios y símbolos por "_"
+    .replace(/_+/g, "_") // evita "__" dobles
+    .replace(/^_|_$/g, "");
+
+  const base = cleaned || "SPAT_Reporte_Voltguard";
+  return base.toLowerCase().endsWith(".pdf") ? base : `${base}.pdf`;
 }
 
 interface LoadedPhoto {
@@ -169,8 +183,8 @@ export const generateSpatPDF = async (data: SpatReportData) => {
   // Encabezado institucional de página (Logo GESENER corregido y alineado)
   const drawPageHeader = (showTitleBar = false) => {
     if (loadedLogo) {
-      const maxLogoW = 36;
-      const maxLogoH = 12;
+      const maxLogoW = 34;
+      const maxLogoH = 9.5;
       const scale = Math.min(maxLogoW / loadedLogo.width, maxLogoH / loadedLogo.height);
       const drawW = loadedLogo.width * scale;
       const drawH = loadedLogo.height * scale;
@@ -416,7 +430,7 @@ export const generateSpatPDF = async (data: SpatReportData) => {
   drawPageHeader(false);
   currentY = 24;
 
-  currentY = drawSectionHeader("4. TENDENCIA HISTÓRICA QUINQUENAL Y ALERTA TEMPRANA", currentY);
+  currentY = drawSectionHeader("2. TENDENCIA HISTÓRICA QUINQUENAL Y ALERTA TEMPRANA", currentY);
 
   const years = data.historicalYears || ["2022", "2023", "2024", "2025", "2026"];
   const resData = data.resistanceHistory || [2.12, 2.38, 2.58, 2.71, 2.98];
@@ -654,7 +668,7 @@ export const generateSpatPDF = async (data: SpatReportData) => {
   drawPageHeader(false);
   currentY = 22;
 
-  currentY = drawSectionHeader("5. PANEL FOTOGRÁFICO COMPARATIVO", currentY);
+  currentY = drawSectionHeader("3. PANEL FOTOGRÁFICO COMPARATIVO", currentY);
 
   const photoWidth = (contentWidth - 6) / 3;
   const photoHeight = 32;
@@ -717,7 +731,7 @@ export const generateSpatPDF = async (data: SpatReportData) => {
   currentY = drawPhotoRow("5.2  Después del mantenimiento", afterPhotos, loadedAfter, currentY);
 
   // 6. Diagnóstico Técnico Integral
-  currentY = drawSectionHeader("6. DIAGNÓSTICO TÉCNICO INTEGRAL", currentY);
+  currentY = drawSectionHeader("4. DIAGNÓSTICO TÉCNICO INTEGRAL", currentY);
 
   const diagText = (
     data.diagnosisParagraphs || [
@@ -740,7 +754,7 @@ export const generateSpatPDF = async (data: SpatReportData) => {
   currentY += 2;
 
   // 7. Firmas en 3 Columnas
-  currentY = drawSectionHeader("7. RESPONSABLES, FIRMAS Y VERIFICACIÓN DIGITAL", currentY);
+  currentY = drawSectionHeader("5. RESPONSABLES, FIRMAS Y VERIFICACIÓN DIGITAL", currentY);
 
   const colWidth = (contentWidth - 8) / 3;
   const signers = data.signers || {
@@ -809,5 +823,8 @@ export const generateSpatPDF = async (data: SpatReportData) => {
 
   drawFooter();
 
-  window.open(doc.output("bloburl"));
+  // window.open(doc.output("bloburl"));
+
+const defaultFileName = `SPAT_${data.clientData.spatId.split(" ")[0]}_${data.clientData.businessName}_Voltguard.pdf`;
+  doc.save(buildSafePdfFileName(data.fileName || defaultFileName));
 };

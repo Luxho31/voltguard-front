@@ -38,6 +38,7 @@ import { ImportSpatZipModal } from "../../../components/dashboard/modals/ImportS
 import type { CompanyResponseDTO } from "../../../shared/types/CompanyProps";
 import { generateSpatPDF } from "../../../shared/utils/generateSpatPDF";
 import { useSidebar } from "../../../contexts/SidebarContext";
+import logoPreview from "../../../../public/logo_gesener.png"
 
 const GroundingDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -421,8 +422,12 @@ const GroundingDashboardPage: React.FC = () => {
       },
     ];
 
+    const pozoSlug = spatRecord.pozoCode || "SPAT";
+    const companySlug = selectedCompany?.name || "Cliente";
+
     await generateSpatPDF({
-      logoUrl: "/logo-gesener.png", // Reemplaza por la ruta o URL de tu logo
+      logoUrl: logoPreview, // Reemplaza por la ruta o URL de tu logo
+      fileName: `SPAT_${pozoSlug}_${companySlug}_Voltguard.pdf`,
       certificateCode: spatRecord.certificateCode || "GES-SPAT-CERT-2026-0038",
       revision: "00",
       measurementDate: `${latestMeasurement.año}`,
