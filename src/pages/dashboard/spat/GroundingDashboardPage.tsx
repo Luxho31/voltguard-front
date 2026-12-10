@@ -17,6 +17,7 @@ import {
 import {
   CartesianGrid,
   Label,
+  LabelList,
   Line,
   LineChart,
   ReferenceLine,
@@ -68,6 +69,12 @@ const GroundingDashboardPage: React.FC = () => {
   const [panPosition, setPanPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  // Referencias a los 4 gráficos de Recharts para capturarlos tal como se ven en pantalla
+  const resistanceChartRef = useRef<HTMLDivElement>(null);
+  const leakageChartRef = useRef<HTMLDivElement>(null);
+  const rodChartRef = useRef<HTMLDivElement>(null);
+  const phChartRef = useRef<HTMLDivElement>(null);
 
   // Referencias para interacción
   const imageContainerRef = useRef<HTMLDivElement>(null);
@@ -301,12 +308,121 @@ const GroundingDashboardPage: React.FC = () => {
     }
   };
 
+  const captureChartAsDataUrl = async (container: HTMLDivElement | null): Promise<string> => {
+    if (!container) return "";
+
+    const svgEl = container.querySelector("svg.recharts-surface") || container.querySelector("svg");
+    if (!svgEl) return "";
+
+    const rect = svgEl.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width || Number(svgEl.getAttribute("width")) || 500));
+    const height = Math.max(1, Math.round(rect.height || Number(svgEl.getAttribute("height")) || 220));
+
+    // Clonar SVG y fijar dimensiones explícitas + copiar estilos computados de nodos clave
+    const clonedSvg = svgEl.cloneNode(true) as SVGSVGElement;
+    clonedSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clonedSvg.setAttribute("width", String(width));
+    clonedSvg.setAttribute("height", String(height));
+
+    const origNodes = [svgEl, ...Array.from(svgEl.querySelectorAll("*"))];
+    const clonedNodes = [clonedSvg, ...Array.from(clonedSvg.querySelectorAll("*"))];
+
+    origNodes.forEach((orig, idx) => {
+      const target = clonedNodes[idx] as SVGElement | undefined;
+      if (!target) return;
+      const computed = window.getComputedStyle(orig);
+      if (target.tagName.toLowerCase() === "text" || target.tagName.toLowerCase() === "tspan") {
+        target.style.fontFamily = computed.fontFamily || "sans-serif";
+        target.style.fontSize = computed.fontSize || "11px";
+        target.style.fontWeight = computed.fontWeight || "400";
+        if (computed.fill) target.style.fill = computed.fill;
+      }
+    });
+
+    const serializer = new XMLSerializer();
+    const svgString = serializer.serializeToString(clonedSvg);
+    const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(svgBlob);
+
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = blobUrl;
+      });
+
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return "";
+
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+
+      return canvas.toDataURL("image/png");
+    } catch {
+      return "";
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  };
+
+  const renderLastPointLabel = (unit = "", decimals = 2) => (props: any) => {
+    const { x, y, value, index } = props;
+    if (index !== measurements.length - 1 || value === undefined || value === null) {
+      return null;
+    }
+    const num = Number(value);
+    const formatted = Number.isNaN(num) ? String(value) : num.toFixed(decimals);
+    return (
+      <text
+        x={x}
+        y={y - 10}
+        textAnchor="middle"
+        fill="#0f172a"
+        fontSize={11}
+        fontWeight={700}
+      >
+        {unit ? `${formatted} ${unit}` : formatted}
+      </text>
+    );
+  };
+
   const rates = calculateRates();
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (!spatRecord || !latestMeasurement) return;
 
-    generateSpatPDF({
+    const [resistanceImg, leakageImg, rodImg, phImg] = await Promise.all([
+      captureChartAsDataUrl(resistanceChartRef.current),
+      captureChartAsDataUrl(leakageChartRef.current),
+      captureChartAsDataUrl(rodChartRef.current),
+      captureChartAsDataUrl(phChartRef.current),
+    ]);
+
+    const inspectionPhotos = [
+      {
+        label: "F-01 · Caja de registro / entorno",
+        url: latestMeasurement.images?.caja || "",
+      },
+      {
+        label: "F-02 · Medición de electrodo",
+        url: latestMeasurement.images?.telurometro || "",
+      },
+      {
+        label: "F-03 · Corriente de fuga",
+        url: latestMeasurement.images?.fuga || "",
+      },
+    ];
+
+    await generateSpatPDF({
+      logoUrl: "/logo-gesener.png", // Reemplaza por la ruta o URL de tu logo
       certificateCode: spatRecord.certificateCode || "GES-SPAT-CERT-2026-0038",
       revision: "00",
       measurementDate: `${latestMeasurement.año}`,
@@ -345,6 +461,19 @@ const GroundingDashboardPage: React.FC = () => {
       leakageHistory: measurements.map((m) => m.fuga),
       rodHistory: measurements.map((m) => m.diametro),
       phHistory: measurements.map((m) => m.ph),
+
+      chartImages: {
+        resistance: resistanceImg,
+        leakage: leakageImg,
+        rod: rodImg,
+        ph: phImg,
+      },
+
+      photosBefore: inspectionPhotos,
+      photosAfter: inspectionPhotos.map((p, i) => ({
+        ...p,
+        label: p.label.replace(`F-0${i + 1}`, `F-0${i + 4}`),
+      })),
     });
   };
 
@@ -501,7 +630,7 @@ const GroundingDashboardPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="h-56 w-full min-w-0 min-h-[224px]">
+              <div ref={resistanceChartRef} className="h-56 w-full min-w-0 min-h-[224px]">
                 <ResponsiveContainer width="100%" height="100%" debounce={50}>
                   <LineChart data={measurements} margin={{ top: 25, right: 20, left: -20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -511,7 +640,9 @@ const GroundingDashboardPage: React.FC = () => {
                     <ReferenceLine y={5.0} stroke="#dc2626" strokeDasharray="4 4" strokeWidth={1.5}>
                       <Label value="Criterio 5.00 Ω" position="insideTopRight" fill="#dc2626" style={{ fontSize: "10px", fontWeight: "700" }} />
                     </ReferenceLine>
-                    <Line type="monotone" dataKey="resistencia" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 4, fill: "#2563eb" }} />
+                    <Line type="monotone" dataKey="resistencia" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 4, fill: "#2563eb" }}>
+                      <LabelList content={renderLastPointLabel("", 2)} />
+                    </Line>
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -532,7 +663,7 @@ const GroundingDashboardPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="h-56 w-full min-w-0 min-h-[224px]">
+              <div ref={leakageChartRef} className="h-56 w-full min-w-0 min-h-[224px]">
                 <ResponsiveContainer width="100%" height="100%" debounce={50}>
                   <LineChart data={measurements} margin={{ top: 25, right: 20, left: -20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -542,7 +673,9 @@ const GroundingDashboardPage: React.FC = () => {
                     <ReferenceLine y={5.0} stroke="#dc2626" strokeDasharray="4 4" strokeWidth={1.5}>
                       <Label value="Criterio 5.00 mA" position="insideTopRight" fill="#dc2626" style={{ fontSize: "10px", fontWeight: "700" }} />
                     </ReferenceLine>
-                    <Line type="monotone" dataKey="fuga" stroke="#16a34a" strokeWidth={2.5} dot={{ r: 4, fill: "#16a34a" }} />
+                    <Line type="monotone" dataKey="fuga" stroke="#16a34a" strokeWidth={2.5} dot={{ r: 4, fill: "#16a34a" }}>
+                      <LabelList content={renderLastPointLabel("", 2)} />
+                    </Line>
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -562,7 +695,7 @@ const GroundingDashboardPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="h-56 w-full min-w-0 min-h-[224px]">
+              <div ref={rodChartRef} className="h-56 w-full min-w-0 min-h-[224px]">
                 <ResponsiveContainer width="100%" height="100%" debounce={50}>
                   <LineChart data={measurements} margin={{ top: 25, right: 20, left: -20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -572,7 +705,9 @@ const GroundingDashboardPage: React.FC = () => {
                     <ReferenceLine y={14.4} stroke="#dc2626" strokeDasharray="4 4" strokeWidth={1.5}>
                       <Label value="Umbral observación 14.40 mm" position="insideBottomRight" fill="#dc2626" style={{ fontSize: "10px", fontWeight: "700" }} />
                     </ReferenceLine>
-                    <Line type="monotone" dataKey="diametro" stroke="#d97706" strokeWidth={2.5} dot={{ r: 4, fill: "#d97706" }} />
+                    <Line type="monotone" dataKey="diametro" stroke="#d97706" strokeWidth={2.5} dot={{ r: 4, fill: "#d97706" }}>
+                      <LabelList content={renderLastPointLabel("", 2)} />
+                    </Line>
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -592,7 +727,7 @@ const GroundingDashboardPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="h-56 w-full min-w-0 min-h-[224px]">
+              <div ref={phChartRef} className="h-56 w-full min-w-0 min-h-[224px]">
                 <ResponsiveContainer width="100%" height="100%" debounce={50}>
                   <LineChart data={measurements} margin={{ top: 25, right: 20, left: -20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -602,7 +737,9 @@ const GroundingDashboardPage: React.FC = () => {
                     <ReferenceLine y={5.5} stroke="#dc2626" strokeDasharray="4 4" strokeWidth={1.5}>
                       <Label value="Crítico 5.50" position="insideTopRight" fill="#dc2626" style={{ fontSize: "10px", fontWeight: "700" }} />
                     </ReferenceLine>
-                    <Line type="monotone" dataKey="ph" stroke="#9333ea" strokeWidth={2.5} dot={{ r: 4, fill: "#9333ea" }} />
+                    <Line type="monotone" dataKey="ph" stroke="#9333ea" strokeWidth={2.5} dot={{ r: 4, fill: "#9333ea" }}>
+                      <LabelList content={renderLastPointLabel("", 2)} />
+                    </Line>
                   </LineChart>
                 </ResponsiveContainer>
               </div>
