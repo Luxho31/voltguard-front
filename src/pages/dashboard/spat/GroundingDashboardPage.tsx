@@ -400,6 +400,27 @@ const GroundingDashboardPage: React.FC = () => {
   const handleExportPDF = async () => {
     if (!spatRecord || !latestMeasurement) return;
 
+    const companyAny = (selectedCompany || {}) as Record<string, any>;
+    const pozoAny = (spatRecord || {}) as Record<string, any>;
+    const measurementAny = (latestMeasurement || {}) as Record<string, any>;
+
+    // Helper para leer un campo desde distintos posibles nombres en el DTO/BD
+    const pickValue = (
+      sources: Record<string, any>[],
+      keys: string[],
+      fallback: string
+    ): string => {
+      for (const src of sources) {
+        for (const key of keys) {
+          const val = src?.[key];
+          if (val !== undefined && val !== null && String(val).trim() !== "") {
+            return String(val).trim();
+          }
+        }
+      }
+      return fallback;
+    };
+
     const [resistanceImg, leakageImg, rodImg, phImg] = await Promise.all([
       captureChartAsDataUrl(resistanceChartRef.current),
       captureChartAsDataUrl(leakageChartRef.current),
@@ -422,50 +443,157 @@ const GroundingDashboardPage: React.FC = () => {
       },
     ];
 
+    const resistanceVal = Number(latestMeasurement.resistencia) || 0;
+    const leakageVal = Number(latestMeasurement.fuga) || 0;
+    const rodVal = Number(latestMeasurement.diametro) || 0;
+    const phVal = Number(latestMeasurement.ph) || 0;
+
+    const resistanceLimit = Number(
+      pickValue([pozoAny, measurementAny], ["resistanceLimit", "criterioResistencia", "maxResistance"], "5.0")
+    );
+    const leakageLimit = Number(
+      pickValue([pozoAny, measurementAny], ["leakageLimit", "criterioFuga", "maxLeakage"], "5.0")
+    );
+    const rodNominal = Number(
+      pickValue([pozoAny, measurementAny], ["rodNominal", "diametroNominal", "nominalDiameter"], "16.0")
+    );
+
+    const isConforme = resistanceVal <= resistanceLimit && leakageVal <= leakageLimit;
+    const computedHealthIndex = Number(
+      pickValue(
+        [measurementAny, pozoAny],
+        ["healthIndex", "indiceSalud", "healthScore"],
+        isConforme ? "75" : "50"
+      )
+    );
+    const computedHealthStatus = pickValue(
+      [measurementAny, pozoAny],
+      ["healthStatus", "estadoSalud", "status"],
+      isConforme ? "Conforme" : "Observado"
+    );
+
     const pozoSlug = spatRecord.pozoCode || "SPAT";
     const companySlug = selectedCompany?.name || "Cliente";
 
     await generateSpatPDF({
-      logoUrl: logoPreview, // Reemplaza por la ruta o URL de tu logo
       fileName: `SPAT_${pozoSlug}_${companySlug}_Voltguard.pdf`,
-      certificateCode: spatRecord.certificateCode || "GES-SPAT-CERT-2026-0038",
-      revision: "00",
-      measurementDate: `${latestMeasurement.año}`,
-      issueDate: new Date().toLocaleDateString("es-PE"),
-      validityDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toLocaleDateString("es-PE"),
-      globalResult: latestMeasurement.resistencia <= 5.0 ? "CONFORME · Protocolo IEEE 81" : "OBSERVADO",
+      logoUrl: logoPreview, // cámbialo por el logo definitivo de Gesener
+      certificateCode: pickValue(
+        [pozoAny, measurementAny],
+        ["certificateCode", "codigoCertificado", "certCode"],
+        "GES-SPAT-CERT-2026-0038"
+      ),
+      revision: pickValue(
+        [pozoAny, measurementAny],
+        ["revision", "rev", "version"],
+        "00"
+      ),
+      measurementDate: pickValue(
+        [measurementAny, pozoAny],
+        ["fechaMedicion", "measurementDate", "date", "año"],
+        String(latestMeasurement.año || "")
+      ),
+      issueDate: pickValue(
+        [pozoAny, measurementAny],
+        ["issueDate", "fechaEmision"],
+        new Date().toLocaleDateString("es-PE")
+      ),
+      validityDate: pickValue(
+        [pozoAny, measurementAny],
+        ["validityDate", "fechaVigencia", "expirationDate"],
+        new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toLocaleDateString("es-PE")
+      ),
+      globalResult: pickValue(
+        [measurementAny, pozoAny],
+        ["globalResult", "resultadoGlobal", "result"],
+        isConforme ? "CONFORME · Protocolo IEEE 81" : "OBSERVADO · Requiere revisión"
+      ),
 
-      resistanceValue: latestMeasurement.resistencia,
-      resistanceLimit: 5.0,
-      leakageCurrent: latestMeasurement.fuga,
-      leakageLimit: 5.0,
-      rodDiameter: latestMeasurement.diametro,
-      rodNominal: 16.0,
-      healthIndex: latestMeasurement.resistencia <= 5.0 ? 75 : 50,
-      healthStatus: latestMeasurement.resistencia <= 5.0 ? "Conforme" : "Observado",
+      resistanceValue: resistanceVal,
+      resistanceLimit,
+      leakageCurrent: leakageVal,
+      leakageLimit,
+      rodDiameter: rodVal,
+      rodNominal,
+      healthIndex: computedHealthIndex,
+      healthStatus: computedHealthStatus,
+
+      executiveSummary: pickValue(
+        [measurementAny, pozoAny],
+        ["executiveSummary", "resumenEjecutivo", "summary"],
+        ""
+      ) || undefined,
 
       clientData: {
-        businessName: selectedCompany?.name || "CLIENTE PRINCIPAL",
-        ruc: "20XXXXXXXXX",
-        facility: spatRecord.location || "Sede Principal",
-        address: "Instalación Operativa",
-        coordinates: "11°58'42.6\"S · 76°53'11.4\"W",
+        businessName: pickValue(
+          [companyAny, pozoAny],
+          ["name", "businessName", "razonSocial", "companyName"],
+          "CLIENTE PRINCIPAL"
+        ),
+        ruc: pickValue(
+          [companyAny, pozoAny],
+          ["ruc", "taxId", "documentNumber"],
+          "20XXXXXXXXX"
+        ),
+        facility: pickValue(
+          [pozoAny, companyAny],
+          ["location", "facility", "sede", "site"],
+          "Sede Principal"
+        ),
+        address: pickValue(
+          [pozoAny, companyAny],
+          ["address", "direccion", "fiscalAddress"],
+          "Instalación Operativa"
+        ),
+        coordinates: pickValue(
+          [pozoAny, companyAny],
+          ["coordinates", "coordenadas", "gps", "wgs84"],
+          "11°58'42.6\"S · 76°53'11.4\"W"
+        ),
         spatId: `${spatRecord.pozoCode} (Placa de identificación instalada)`,
-        systemFunction: "Puesta a tierra de protección",
-        configuration: "Electrodo vertical + tratamiento electrolítico",
-        electrode: `Varilla Cu puro Ø ${latestMeasurement.diametro} mm × 2.40 m`,
-        conductor: "Cu desnudo 25 mm²",
-        connectionType: "Conector mecánico tipo AB",
-        registerBox: "Concreto Ø 0.30 m",
-        installationDate: "Servicio Activo",
+        systemFunction: pickValue(
+          [pozoAny],
+          ["systemFunction", "funcionSistema", "function"],
+          "Puesta a tierra de protección"
+        ),
+        configuration: pickValue(
+          [pozoAny],
+          ["configuration", "configuracion", "systemType"],
+          "Electrodo vertical + tratamiento electrolítico"
+        ),
+        electrode: pickValue(
+          [pozoAny, measurementAny],
+          ["electrode", "electrodo"],
+          `Varilla Cu puro Ø ${rodVal} mm × 2.40 m`
+        ),
+        conductor: pickValue(
+          [pozoAny],
+          ["conductor", "conductorConexion", "cable"],
+          "Cu desnudo 25 mm²"
+        ),
+        connectionType: pickValue(
+          [pozoAny],
+          ["connectionType", "tipoConexion", "jointType"],
+          "Conector mecánico tipo AB"
+        ),
+        registerBox: pickValue(
+          [pozoAny],
+          ["registerBox", "cajaRegistro", "inspectionBox"],
+          "Concreto Ø 0.30 m"
+        ),
+        installationDate: pickValue(
+          [pozoAny],
+          ["installationDate", "fechaInstalacion", "installedAt"],
+          "Servicio Activo"
+        ),
         totalSpats: `${pozosList.length} pozos registrados`,
       },
 
-      historicalYears: measurements.map((m) => m.año),
-      resistanceHistory: measurements.map((m) => m.resistencia),
-      leakageHistory: measurements.map((m) => m.fuga),
-      rodHistory: measurements.map((m) => m.diametro),
-      phHistory: measurements.map((m) => m.ph),
+      historicalYears: measurements.map((m) => String(m.año)),
+      resistanceHistory: measurements.map((m) => Number(m.resistencia) || 0),
+      leakageHistory: measurements.map((m) => Number(m.fuga) || 0),
+      rodHistory: measurements.map((m) => Number(m.diametro) || 0),
+      phHistory: measurements.map((m) => Number(m.ph) || phVal),
 
       chartImages: {
         resistance: resistanceImg,
