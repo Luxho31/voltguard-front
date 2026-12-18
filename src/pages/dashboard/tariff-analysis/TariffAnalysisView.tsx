@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
 import {
@@ -7,9 +7,20 @@ import {
   Zap,
   Sparkles,
   RotateCcw,
+  Download,
+  History,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import { getCompanies } from "../../../services/company.service";
-import { tariffAnalysisService } from "../../../services/tariffAnalysis.service";
+import {
+  tariffAnalysisService,
+  type TariffAnalysisItem,
+  type TariffAnalysisResult,
+} from "../../../services/tariffAnalysis.service";
+import { TariffReport } from "./TariffReport";
+import { generateTariffPDF } from "../../../shared/utils/generateTariffPDF";
+import { fmtSoles } from "../../../shared/utils/tariffFormat";
 import type { CompanyResponseDTO } from "../../../shared/types/CompanyProps";
 
 export const TariffAnalysisView: React.FC = () => {
@@ -25,6 +36,24 @@ export const TariffAnalysisView: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reportText, setReportText] = useState<string | null>(null);
   const [uploadedReceiptUrl, setUploadedReceiptUrl] = useState<string | null>(null);
+  const [analysis, setAnalysis] = useState<TariffAnalysisResult | null>(null);
+  const [reportNotes, setReportNotes] = useState<string | null>(null);
+  const [history, setHistory] = useState<TariffAnalysisItem[]>([]);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState<boolean>(false);
+
+  const loadHistory = useCallback(async () => {
+    if (!publicCode) return;
+    try {
+      setHistory(await tariffAnalysisService.getByCompany(publicCode));
+    } catch {
+      setHistory([]);
+    }
+  }, [publicCode]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
 
   useEffect(() => {
     const loadCompanyName = async () => {
@@ -116,11 +145,18 @@ export const TariffAnalysisView: React.FC = () => {
 
       setReportText(data.report || "Análisis completado sin detalle adicional.");
       setUploadedReceiptUrl(data.receiptUrl || null);
+      setAnalysis(data.analysis || null);
+      setReportNotes(notes.trim() || null);
+      loadHistory();
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         setErrorMsg(
           err.response?.data?.message ||
-            "No se pudo completar el análisis tarifario. Verifica el backend."
+            (err.response
+              ? `Error ${err.response.status} del backend al generar el análisis.`
+              : err.code === "ECONNABORTED"
+                ? "El análisis tardó demasiado (más de 3 minutos). Intenta nuevamente."
+                : `No hubo respuesta del backend (${err.message}). Revisa que esté corriendo en ${import.meta.env.VITE_BACKEND_URL}.`)
         );
       } else {
         setErrorMsg("Ocurrió un error inesperado al procesar el recibo.");
@@ -141,6 +177,46 @@ export const TariffAnalysisView: React.FC = () => {
     setErrorMsg(null);
     setReportText(null);
     setUploadedReceiptUrl(null);
+    setAnalysis(null);
+    setReportNotes(null);
+  };
+
+  const handleOpenHistory = async (id: string) => {
+    try {
+      setLoadingId(id);
+      setErrorMsg(null);
+      const item = await tariffAnalysisService.getById(id);
+      if (!item) return;
+      setAnalysis(item.analysis || null);
+      setReportText(item.report || null);
+      setUploadedReceiptUrl(item.receiptUrl || null);
+      setReportNotes(item.notes?.trim() || null);
+      document.getElementById("tariff-report")?.scrollIntoView({ behavior: "smooth" });
+    } catch {
+      setErrorMsg("No se pudo abrir el análisis seleccionado.");
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
+  const handleDeleteHistory = async (id: string) => {
+    if (!window.confirm("¿Eliminar este análisis tarifario? El recibo también se borrará de Cloudinary.")) return;
+    try {
+      await tariffAnalysisService.remove(id);
+      setHistory((prev) => prev.filter((h) => h._id !== id));
+    } catch {
+      setErrorMsg("No se pudo eliminar el análisis.");
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!analysis) return;
+    try {
+      setDownloading(true);
+      await generateTariffPDF(analysis, { notes: reportNotes });
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (
@@ -269,9 +345,79 @@ export const TariffAnalysisView: React.FC = () => {
         </div>
       </form>
 
+      {/* Historial de análisis de la empresa */}
+      {history.length > 0 && (
+        <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+          <div className="flex items-center gap-2.5">
+            <History className="w-5 h-5 text-sky-600" />
+            <h2 className="text-lg font-bold text-slate-900">Análisis anteriores</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
+                  <th className="py-2 pr-3">Fecha</th>
+                  <th className="py-2 pr-3">Periodo</th>
+                  <th className="py-2 pr-3">Tarifa</th>
+                  <th className="py-2 pr-3 text-right">Factura</th>
+                  <th className="py-2 pr-3 text-right">Ahorro mensual</th>
+                  <th className="py-2 pr-3">Resultado</th>
+                  <th className="py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((h) => (
+                  <tr key={h._id} className="border-b border-slate-100">
+                    <td className="py-2 pr-3 text-slate-600">
+                      {new Date(h.createdAt).toLocaleDateString("es-PE")}
+                    </td>
+                    <td className="py-2 pr-3 text-slate-800">{h.period || "—"}</td>
+                    <td className="py-2 pr-3 text-slate-800">{h.currentTariff || "—"}</td>
+                    <td className="py-2 pr-3 text-right text-slate-800">{fmtSoles(h.monthlyTotal)}</td>
+                    <td className="py-2 pr-3 text-right font-semibold text-emerald-600">
+                      {h.eligible ? fmtSoles(h.monthlySavings) : "—"}
+                    </td>
+                    <td className="py-2 pr-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          h.eligible ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {h.eligible ? "Migrar a BT5B" : "Optimizar tarifa"}
+                      </span>
+                    </td>
+                    <td className="py-2 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenHistory(h._id)}
+                        disabled={loadingId === h._id}
+                        className="text-sky-600 hover:underline text-sm font-medium mr-3 cursor-pointer"
+                      >
+                        {loadingId === h._id ? "Abriendo..." : "Ver"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteHistory(h._id)}
+                        className="text-slate-400 hover:text-red-600 align-middle cursor-pointer"
+                        title="Eliminar"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {/* Reporte del Análisis Tarifario */}
-      {reportText && (
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+      {(analysis || reportText) && (
+        <section
+          id="tariff-report"
+          className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2.5">
               <FileText className="w-5 h-5 text-sky-600" />
@@ -280,21 +426,38 @@ export const TariffAnalysisView: React.FC = () => {
               </h2>
             </div>
 
-            {uploadedReceiptUrl && (
-              <a
-                href={uploadedReceiptUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm font-medium text-sky-600 hover:underline"
-              >
-                Ver recibo en Cloudinary ↗
-              </a>
-            )}
+            <div className="flex items-center gap-4">
+              {uploadedReceiptUrl && (
+                <a
+                  href={uploadedReceiptUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-medium text-sky-600 hover:underline"
+                >
+                  Ver recibo en Cloudinary ↗
+                </a>
+              )}
+              {analysis && (
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={downloading}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#12305b] hover:bg-[#0c2244] disabled:bg-slate-300 text-white text-sm font-semibold transition cursor-pointer"
+                >
+                  {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                  Descargar PDF
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 bg-slate-50 rounded-xl p-5 border border-slate-200">
-            {reportText}
-          </div>
+          {analysis ? (
+            <TariffReport analysis={analysis} notes={reportNotes} />
+          ) : (
+            <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 bg-slate-50 rounded-xl p-5 border border-slate-200">
+              {reportText}
+            </div>
+          )}
         </section>
       )}
     </div>
